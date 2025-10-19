@@ -1,0 +1,109 @@
+<form id="checkoutForm" method="POST" action="checkout_process.php">
+  <div class="mb-3">
+    <label>Region</label>
+    <select id="region" name="region" class="form-select" required>
+      <option value="">Select Region</option>
+    </select>
+  </div>
+
+  <div class="mb-3">
+    <label>Province</label>
+    <select id="province" name="province" class="form-select" required>
+      <option value="">Select Province</option>
+    </select>
+  </div>
+
+  <div class="mb-3">
+    <label>City/Municipality</label>
+    <select id="city" name="city" class="form-select" required>
+      <option value="">Select City/Municipality</option>
+    </select>
+  </div>
+
+  <div class="mb-3">
+    <label>Barangay</label>
+    <select id="barangay" name="barangay" class="form-select" required>
+      <option value="">Select Barangay</option>
+    </select>
+  </div>
+
+  <div class="mb-3">
+    <label>Postal Code (ZIP)</label>
+    <input type="text" name="postal" class="form-control" placeholder="e.g., 1000" required>
+  </div>
+
+  <div class="mb-3">
+    <label>Street Address / Details</label>
+    <textarea name="address" class="form-control" rows="3" required></textarea>
+  </div>
+
+  <button type="submit" class="btn btn-success w-100">Confirm Purchase</button>
+</form>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const regionSelect = document.getElementById("region");
+  const provinceSelect = document.getElementById("province");
+  const citySelect = document.getElementById("city");
+  const barangaySelect = document.getElementById("barangay");
+
+  fetch("data/ph-address.json")
+    .then(response => {
+      if (!response.ok) throw new Error("Failed to load location data");
+      return response.json();
+    })
+    .then(data => {
+      // Populate regions
+      Object.keys(data).forEach(regionCode => {
+        const region = data[regionCode];
+        const option = new Option(region.region_name, region.region_name);
+        regionSelect.add(option);
+      });
+
+      // When region changes
+      regionSelect.addEventListener("change", () => {
+        provinceSelect.innerHTML = '<option value="">Select Province</option>';
+        citySelect.innerHTML = '<option value="">Select City/Municipality</option>';
+        barangaySelect.innerHTML = '<option value="">Select Barangay</option>';
+
+        const selectedRegion = Object.values(data).find(r => r.region_name === regionSelect.value);
+        if (selectedRegion) {
+          Object.keys(selectedRegion.province_list).forEach(provinceName => {
+            provinceSelect.add(new Option(provinceName, provinceName));
+          });
+        }
+      });
+
+      // When province changes
+      provinceSelect.addEventListener("change", () => {
+        citySelect.innerHTML = '<option value="">Select City/Municipality</option>';
+        barangaySelect.innerHTML = '<option value="">Select Barangay</option>';
+
+        const selectedRegion = Object.values(data).find(r => r.region_name === regionSelect.value);
+        if (selectedRegion) {
+          const provinceData = selectedRegion.province_list[provinceSelect.value];
+          Object.keys(provinceData.municipality_list).forEach(cityName => {
+            citySelect.add(new Option(cityName, cityName));
+          });
+        }
+      });
+
+      // When city changes
+      citySelect.addEventListener("change", () => {
+        barangaySelect.innerHTML = '<option value="">Select Barangay</option>';
+        const selectedRegion = Object.values(data).find(r => r.region_name === regionSelect.value);
+        if (selectedRegion) {
+          const provinceData = selectedRegion.province_list[provinceSelect.value];
+          const barangays = provinceData.municipality_list[citySelect.value].barangay_list;
+          barangays.forEach(brgy => {
+            barangaySelect.add(new Option(brgy, brgy));
+          });
+        }
+      });
+    })
+    .catch(error => {
+      console.error(error);
+      regionSelect.innerHTML = '<option value="">Failed to load options</option>';
+    });
+});
+</script>
